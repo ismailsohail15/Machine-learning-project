@@ -54,7 +54,7 @@ def load_data() -> pd.DataFrame:
         for c in df.columns:
             cl = c.strip().lower().replace(" ", "_")
             col_map[c] = cl
-        df.rename(columns=col_map, inplace=True)
+        df = df.rename(columns=col_map)
         # Standardise expected column names (case-insensitive match)
         name_fix = {
             "hours_studied": "Hours_Studied",
@@ -65,7 +65,7 @@ def load_data() -> pd.DataFrame:
             "final_score": "Final_Score",
             "student_id": "Student_ID",
         }
-        df.rename(columns=name_fix, inplace=True)
+        df = df.rename(columns=name_fix)
         # If Student_ID column missing, create one
         if "Student_ID" not in df.columns:
             df.insert(0, "Student_ID", [f"S{i:03d}" for i in range(1, len(df) + 1)])
@@ -168,7 +168,7 @@ scaler, kmeans_model, cluster_name_map = build_clusters()
 
 def predict_cluster(row: pd.Series) -> str:
     """Predict the cluster name for a single student feature row."""
-    scaled = scaler.transform(row[FEATURE_COLS].values.reshape(1, -1))
+    scaled = scaler.transform(row[FEATURE_COLS].to_frame().T)
     return cluster_name_map[kmeans_model.predict(scaled)[0]]
 
 
@@ -225,7 +225,7 @@ with tab2:
         px.scatter(df, x="Hours_Studied", y=TARGET_COL, opacity=0.7,
                    color_discrete_sequence=["#059669"],
                    title="Hours Studied vs Final Score"),
-        use_container_width=True,
+        width="stretch",
     )
 
     # Histogram of Final Scores
@@ -233,7 +233,7 @@ with tab2:
         px.histogram(df, x=TARGET_COL, nbins=20,
                      color_discrete_sequence=["#1E293B"],
                      title="Distribution of Final Scores"),
-        use_container_width=True,
+        width="stretch",
     )
 
     # Correlation Heatmap (Seaborn)
@@ -259,7 +259,7 @@ with tab2:
                x="Model", y="Value", color="Metric", barmode="group",
                title="Model Metrics",
                color_discrete_map={"R2 Score": "#059669", "MAE": "#1E293B"}),
-        use_container_width=True,
+        width="stretch",
     )
 
     # Feature importance
@@ -269,7 +269,7 @@ with tab2:
         px.bar(imp_df, x="Importance", y="Feature", orientation="h",
                title="Random Forest Feature Importance",
                color="Importance", color_continuous_scale=["#E5E7EB", "#059669"]),
-        use_container_width=True,
+        width="stretch",
     )
 
 # ── TAB 3: Student Clusters ──────────────────────────────────
@@ -282,7 +282,7 @@ with tab3:
     st.plotly_chart(
         px.bar(dist_df, x="Cluster", y="Students", title="Students per Cluster",
                color="Cluster", color_discrete_sequence=px.colors.qualitative.Pastel),
-        use_container_width=True,
+        width="stretch",
     )
 
     # Cluster summary table
@@ -307,7 +307,7 @@ with tab3:
                title="Average Final Score by Cluster",
                color=agg_reset.columns[0],
                color_discrete_sequence=px.colors.qualitative.Pastel),
-        use_container_width=True,
+        width="stretch",
     )
 
     # ── K-Means Evaluation Charts ────────────────────────────
@@ -335,7 +335,7 @@ with tab3:
             px.line(x=list(k_range), y=inertias, markers=True,
                     labels={"x": "k", "y": "Inertia (WCSS)"},
                     title="Elbow Method"),
-            use_container_width=True,
+            width="stretch",
         )
 
         # 2️⃣ Silhouette Scores – measures cluster separation quality
@@ -348,7 +348,7 @@ with tab3:
             px.line(x=list(k_range), y=sil_scores, markers=True,
                     labels={"x": "k", "y": "Silhouette Score"},
                     title="Silhouette Scores"),
-            use_container_width=True,
+            width="stretch",
         )
 
         # 3️⃣ PCA 2D Scatter – students projected onto 2 principal components
@@ -360,7 +360,7 @@ with tab3:
             px.scatter(df_pca, x="PC1", y="PC2", color="Cluster",
                        title="PCA of Students (2‑D)",
                        color_discrete_sequence=px.colors.qualitative.Pastel),
-            use_container_width=True,
+            width="stretch",
         )
 
     # ── Cluster Checker Form ─────────────────────────────────
